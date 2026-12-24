@@ -7,6 +7,16 @@ describe ChefGraphite::PythonWriter do
   let(:writer) { ChefGraphite::PythonWriter.new(config, options) }
 
   describe '#to_s' do
+    it 'escapes nested Python strings and dictionary keys' do
+      config['DATABASES'] = { "it's" => ["a\\b\n\t\0"] }
+      expect(writer.to_s).to eq("DATABASES = {'it\\'s': ['a\\\\b\\x0a\\x09\\x00']}\n")
+    end
+
+    it 'rejects invalid root keys' do
+      config['a-b'] = true
+      expect { writer.to_s }.to raise_error(ArgumentError, /identifier/)
+    end
+
     it 'takes a nil config has and returns an empty string' do
       expect(ChefGraphite::PythonWriter.new(nil, options).to_s).to eq("\n")
     end
