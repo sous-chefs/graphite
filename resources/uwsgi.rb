@@ -5,6 +5,11 @@ unified_mode true
 
 use '_partial/_paths'
 
+property :executable, String, regex: %r{\A/[\w./+-]+\z}, default: lazy { "#{base_dir}/bin/uwsgi" }
+property :wsgi_file, String, regex: %r{\A/[\w./+-]+\z}, default: lazy { "#{base_dir}/conf/graphite.wsgi.example" }
+property :enable_carbon, [true, false], default: true
+property :carbon_plugin, String, regex: %r{\A(?:/[\w./+-]+|[\w][\w.+-]*)?\z}, default: 'carbon'
+property :http_address, String, regex: /\A(?:[a-zA-Z0-9][a-zA-Z0-9.-]*|\[[0-9a-fA-F:]+\])?\z/, default: ''
 property :socket, String, default: '/tmp/uwsgi.sock'
 property :socket_permissions, String, default: '755'
 property :socket_user, String, default: 'graphite'
@@ -108,12 +113,15 @@ action_class do
   end
 
   def uwsgi_command
-    command = "#{new_resource.base_dir}/bin/uwsgi --processes #{new_resource.workers}"
-    command += " --plugins carbon --carbon #{new_resource.carbon}" if new_resource.carbon
-    command += " --http :#{new_resource.port}" if new_resource.listen_http
+    command = "#{new_resource.executable} --processes #{new_resource.workers}"
+    if new_resource.enable_carbon && new_resource.carbon
+      command += " --plugins #{new_resource.carbon_plugin}" unless new_resource.carbon_plugin.empty?
+      command += " --carbon #{new_resource.carbon}"
+    end
+    command += " --http #{new_resource.http_address}:#{new_resource.port}" if new_resource.listen_http
     command += " --pythonpath #{new_resource.base_dir}/lib"
     command += " --pythonpath #{new_resource.base_dir}/webapp/graphite"
-    command += " --wsgi-file #{new_resource.base_dir}/conf/graphite.wsgi.example"
+    command += " --wsgi-file #{new_resource.wsgi_file}"
     command += " --chmod-socket=#{new_resource.socket_permissions}"
     command += ' --no-orphans --master'
     command += " --buffer-size #{new_resource.buffer_size}"
