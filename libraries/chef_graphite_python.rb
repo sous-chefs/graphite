@@ -37,7 +37,10 @@ module ChefGraphite
       when TrueClass, FalseClass
         value.to_s.capitalize
       when String, Symbol
-        "'#{value}'"
+        escaped = value.to_s.gsub(/[\\'\x00-\x1f\x7f]/) do |char|
+          char == "'" || char == '\\' ? "\\#{char}" : format('\\x%02x', char.ord)
+        end
+        "'#{escaped}'"
       when Array
         a = value.map { |i| pythonize(i) }.join(', ')
         "[#{a}]"
@@ -52,7 +55,10 @@ module ChefGraphite
     private
 
     def render_line(key, value)
-      "#{upcase(key)} = #{pythonize(value)}"
+      name = upcase(key)
+      raise ArgumentError, 'Expected a Python settings identifier' unless name.match?(/\A[A-Za-z_]\w*\z/)
+
+      "#{name} = #{pythonize(value)}"
     end
 
     def upcase(key)
