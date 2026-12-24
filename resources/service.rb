@@ -10,6 +10,12 @@ property :debug, [true, false], default: false
 property :limit_nofile, Integer, default: 1024
 property :bin_dir, String, default: '/usr/bin'
 
+property :executable, String, regex: %r{\A/[\w./+-]+\z}
+property :config_file, String, regex: %r{\A/[\w./+-]+\z}, default: lazy { "#{base_dir}/conf/carbon.conf" }
+property :pid_file, String, regex: %r{\A/[\w./+-]+\z}
+property :restart_policy, String, equal_to: %w(no on-success on-failure on-abnormal on-abort on-watchdog always), default: 'on-abort'
+property :restart_delay, Integer, callbacks: { 'must be non-negative' => ->(seconds) { seconds >= 0 } }
+
 default_action %i(create enable start)
 
 action :create do
@@ -74,22 +80,26 @@ end
 
 action_class do
   def service_unit_content
-    {
+    executable = new_resource.executable || "#{new_resource.bin_dir}/carbon-#{carbon_type}"
+    pid_file = new_resource.pid_file || "#{new_resource.storage_dir}/#{service_name}.pid"
+    unit = {
       'Unit' => {
         'Description' => "Graphite Carbon #{carbon_type} #{carbon_instance}",
         'After' => 'network.target',
       },
       'Service' => {
         'Type' => 'simple',
-        'ExecStart' => "#{new_resource.bin_dir}/carbon-#{carbon_type} --config=#{new_resource.base_dir}/conf/carbon.conf --pidfile=#{new_resource.storage_dir}/#{service_name}.pid #{exec_attrs}",
+        'ExecStart' => "#{executable} --config=#{new_resource.config_file} --pidfile=#{pid_file} #{exec_attrs}",
         'User' => new_resource.user,
         'Group' => new_resource.group,
-        'Restart' => 'on-abort',
+        'Restart' => new_resource.restart_policy,
         'LimitNOFILE' => new_resource.limit_nofile,
-        'PIDFile' => "#{new_resource.storage_dir}/#{service_name}.pid",
+        'PIDFile' => pid_file,
       },
       'Install' => { 'WantedBy' => 'multi-user.target' },
     }
+    unit['Service']['RestartSec'] = new_resource.restart_delay if new_resource.restart_delay
+    unit
   end
 
   def exec_attrs
