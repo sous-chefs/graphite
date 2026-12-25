@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [3.1.0](https://github.com/sous-chefs/graphite/compare/v3.0.0...v3.1.0) (2026-12-24)
+
+
+### Features
+
+* configure Carbon instance paths and systemd restart behaviour ([#429](https://github.com/sous-chefs/graphite/issues/429)) ([2652170](https://github.com/sous-chefs/graphite/commit/26521706abb58204e68a512db6589ecd7aa90886))
+* support packaged uWSGI and optional Carbon reporting ([#427](https://github.com/sous-chefs/graphite/issues/427)) ([bdef7ae](https://github.com/sous-chefs/graphite/commit/bdef7aedd8d8e5062bcdc99ee1bcebd46dd3a7be))
+
+
+### Bug Fixes
+
+* protect Graphite web settings and preserve Python string values ([#428](https://github.com/sous-chefs/graphite/issues/428)) ([dda36ac](https://github.com/sous-chefs/graphite/commit/dda36acb98508c6c9acdae36dd1e24d18019e476))
+
 ## [3.0.0](https://github.com/sous-chefs/graphite/compare/v2.0.10...v3.0.0) (2026-05-07)
 
 
